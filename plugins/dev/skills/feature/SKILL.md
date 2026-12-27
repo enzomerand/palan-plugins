@@ -249,15 +249,16 @@ avance rapide sur `main` suivie d'un push. L'objectif est qu'un unique `git reve
 retirer toute la fonctionnalité.
 
 Constate ensuite la fusion : `gh pr view <slug> --json state` rend `MERGED`, ou
-sans `gh`, `git branch -a --merged main` liste la branche et `git status -sb` ne montre
-aucune avance de `main`. Sans dépôt distant, la fusion locale suffit. Sinon, ne
-supprime rien : la fonctionnalité n'est pas fusionnée.
+sans `gh`, `git branch -a --merged main` liste la branche et `git status -sb` ne
+montre aucune avance de `main`. Sans dépôt distant, la fusion locale suffit. Si
+tu ne la constates pas, ne supprime rien et titre le compte rendu « Non
+fusionnée ».
 
-Si elle l'est, supprime sa branche, locale et distante, si elle existe encore et
+Si tu la constates, supprime la branche livrée, locale et distante, si elle existe encore et
 n'a reçu aucun commit depuis la fusion. Si un worktree la retient, retire-le
 d'abord, sauf si c'est le dossier de la session ou s'il contient des fichiers non
-suivis ou ignorés à garder : la branche reste alors, et le compte rendu le dit. Ne supprime aucune autre branche : elle peut
-porter un travail en cours.
+suivis ou ignorés à garder : la branche reste alors, et le compte rendu le dit.
+Ne supprime aucune autre branche : elle peut porter un travail en cours.
 
 Ne pousse jamais en force. Ne fusionne jamais une branche autre que celle de
 cette fonctionnalité. Ne modifie jamais l'historique de `main`.
