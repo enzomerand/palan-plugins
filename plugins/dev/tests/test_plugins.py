@@ -44,7 +44,7 @@ class FakeClaude:
                     name = args[2].split("@")[0]
                     manifest = self.root / "plugins" / name / ".claude-plugin/plugin.json"
                     entry["version"] = json.loads(manifest.read_text())["version"]
-        return (1, "boom") if args[1] in self.failing else (0, "")
+        return (1, "boom") if set(args) & set(self.failing) else (0, "")
 
 
 class PluginsTest(unittest.TestCase):
@@ -219,8 +219,10 @@ class PluginsTest(unittest.TestCase):
         self.assertIn("error:", out)
 
     def test_check_validates_the_marketplace_itself(self):
-        self.run_cli("check", "--root", str(self.work))
-        self.assertIn(("plugin", "validate", str(self.work)), self.claude.calls)
+        self.claude.failing = (str(self.work),)
+        code, out = self.run_cli("check", "--root", str(self.work))
+        self.assertEqual(code, 1)
+        self.assertIn("FAIL marketplace", out)
 
     def test_check_compares_with_the_latest_main(self):
         write(self.live / "plugins/dev/other.md", "other release\n")

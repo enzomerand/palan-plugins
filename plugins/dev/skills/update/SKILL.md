@@ -72,7 +72,7 @@ sessions déjà ouvertes gardent l'ancienne version jusqu'à `/reload-plugins`.
 ## Retour arrière
 
 Si la nouvelle version se comporte mal, dans un nouveau worktree :
-`git revert --no-commit <commit de fusion>`, puis
+`git revert --no-commit <commit squash de la fusion>`, puis
 `git checkout origin/main -- plugins/<plugin>/.claude-plugin/plugin.json` pour
 garder le numéro publié, puis `bump patch` et la suite normale. La version doit
 monter, sinon elle ne s'installe pas. Si le revert touchait autre chose dans ce

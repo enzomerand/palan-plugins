@@ -36,6 +36,15 @@ class GitGuardTest(unittest.TestCase):
         self.assertTrue(self.refused(f'git -C "{self.main}" push'))
         self.assertFalse(self.refused(f"git -C {self.feature} commit -m x", self.main))
 
+    def test_other_global_options_do_not_hide_the_command(self):
+        for command in (f"git -C '{self.main}' -c user.name=x commit -m x",
+                        f"git --no-pager -C '{self.main}' push",
+                        f"git -C {self.feature} -C '../on main' commit -m x"):
+            self.assertTrue(self.refused(command), command)
+        self.assertTrue(self.refused("git -c user.name=x commit -m x", self.main))
+        self.assertTrue(self.refused("git --no-pager push origin main", self.feature))
+        self.assertFalse(self.refused(f"git -C {self.feature} -c user.name=x commit -m x", self.main))
+
     def test_dash_c_does_not_hide_forbidden_pushes_and_secrets(self):
         self.assertTrue(self.refused(f"git -C {self.feature} push origin main"))
         self.assertTrue(self.refused(f"git -C {self.feature} push --force"))

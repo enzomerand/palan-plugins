@@ -6,20 +6,24 @@ set -u
 CMD=$(python3 -c 'import sys,json;print(json.load(sys.stdin).get("tool_input",{}).get("command",""))' 2>/dev/null) || exit 0
 [ -z "$CMD" ] && exit 0
 
-# `git -C <dossier>` : les dossiers visés par un commit ou un push, un par ligne,
-# puis la même commande sans ces options, pour que chaque règle la reconnaisse.
-DIRS=$(printf '%s' "$CMD" | python3 -c '
+# Options globales de git (`-C <dossier>`, `-c clé=valeur`, `--no-pager`...) : on
+# relève le dossier visé par chaque commit ou push, un par ligne, puis on retire
+# ces options pour que chaque règle reconnaisse la commande. Limite connue : un
+# dossier donné par une variable ou $(...) du shell ne peut pas être résolu ici.
+PARSE='
 import os, re, sys
-arg = r"""(?:"[^"]*"|\x27[^\x27]*\x27|\S+)"""
-for path in re.findall(r"\bgit\s+-C\s+(" + arg + r")\s+(?:commit|push)\b", sys.stdin.read()):
-    print(os.path.expanduser(os.path.expandvars(path.strip("\"\x27"))))
-' 2>/dev/null)
-PLAIN="$CMD"
-CMD=$(printf '%s' "$CMD" | python3 -c '
-import re, sys
-arg = r"""(?:"[^"]*"|\x27[^\x27]*\x27|\S+)"""
-print(re.sub(r"\bgit(?:\s+-C\s+" + arg + r")+", "git", sys.stdin.read()))
-' 2>/dev/null) || CMD="$PLAIN"
+ARG = r"""(?:"[^"]*"|\x27[^\x27]*\x27|\S+)"""
+OPTIONS = r"((?:\s+(?:-[Cc]\s+" + ARG + r"|--[a-z][a-z-]*(?:=" + ARG + r")?|-[pP]))*)"
+command = sys.stdin.read()
+if sys.argv[1] == "dirs":
+    for options in re.findall(r"\bgit" + OPTIONS + r"\s+(?:commit|push)\b", command):
+        paths = [p.strip("\"\x27") for p in re.findall(r"\s-C\s+(" + ARG + ")", options)]
+        print(os.path.join(".", *(os.path.expanduser(os.path.expandvars(p)) for p in paths)))
+else:
+    print(re.sub(r"\bgit" + OPTIONS + r"(?=\s)", "git", command))
+'
+DIRS=$(printf '%s' "$CMD" | python3 -c "$PARSE" dirs 2>/dev/null)
+CMD=$(printf '%s' "$CMD" | python3 -c "$PARSE" plain 2>/dev/null) || exit 0
 
 deny() { echo "[git-guard] Refusé : $1" >&2; exit 2; }
 
@@ -40,7 +44,6 @@ deny_on_main() {
     deny "$1 est sur $BR : ni commit ni push ici. Crée une branche de fonctionnalité." ;;
   esac
 }
-echo "$PLAIN" | grep -Eq '\bgit\s+(commit|push)\b' && deny_on_main .
 while IFS= read -r DIR; do
   [ -n "$DIR" ] && deny_on_main "$DIR"
 done <<< "$DIRS"
