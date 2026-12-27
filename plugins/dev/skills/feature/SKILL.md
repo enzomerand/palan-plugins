@@ -224,7 +224,7 @@ Complète la description de la pull request ouverte à l'étape 3 : critères
 d'acceptation, geste de vérification manuelle, points restés ouverts, et si
 Structurant la ligne de retour arrière. Sors-la de l'état brouillon.
 
-Puis intègre et pousse, à condition que les six points suivants soient vrais.
+Puis intègre et pousse, à condition que les sept points suivants soient vrais.
 Vérifie-les, ne les suppose pas.
 
 Les portes gratuites sont vertes, réellement exécutées à l'instant, code de
@@ -233,7 +233,8 @@ subsistant. `main` a été réintégré dans la branche et la suite de tests rel
 après coup, car une branche verte peut casser une fois fusionnée. Il ne reste
 aucun conflit. La passe de simplification a laissé sa trace, commit `refactor:`
 ou mention `RAS` — vérifie-la, ne la suppose pas ; si elle manque, retourne à
-l'étape 6 avant d'aller plus loin. L'arbre de travail est propre.
+l'étape 6 avant d'aller plus loin. Les tests navigateur sont passés, ou sans
+objet. L'arbre de travail est propre et tous les commits sont poussés.
 
 N'attends aucune intégration continue et n'en ajoute pas : les portes sont celles
 qui tournent en local.
@@ -242,15 +243,20 @@ Si l'un de ces points est faux, ne fusionne pas : laisse la pull request ouverte
 passe directement au compte rendu et arrête-toi après.
 
 Si tous sont vrais, fusionne en un seul commit annulable puis pousse :
-`gh pr merge --squash --delete-branch`, ou à défaut une fusion sans avance rapide
-sur `main` suivie d'un push. L'objectif est qu'un unique `git revert` suffise à
+`gh pr merge <slug> --squash --delete-branch --match-head-commit $(git rev-parse <slug>)`,
+qui refuse si un commit local n'a pas été poussé, ou à défaut une fusion sans
+avance rapide sur `main` suivie d'un push. L'objectif est qu'un unique `git revert` suffise à
 retirer toute la fonctionnalité.
 
 Constate ensuite la fusion : `gh pr view <slug> --json state` rend `MERGED`, ou
-sans `gh`, `git branch -a --merged main` liste la branche et `main` est poussé.
-Sans dépôt distant, la fusion locale suffit. Supprime alors la branche de cette
-fonctionnalité, locale et distante, si elle existe encore, après avoir retiré son
-worktree s'il y en a un. Ne supprime aucune autre branche : elle peut
+sans `gh`, `git branch -a --merged main` liste la branche et `git status -sb` ne montre
+aucune avance de `main`. Sans dépôt distant, la fusion locale suffit. Sinon, ne
+supprime rien : la fonctionnalité n'est pas fusionnée.
+
+Si elle l'est, supprime sa branche, locale et distante, si elle existe encore et
+n'a reçu aucun commit depuis la fusion. Si un worktree la retient, retire-le
+d'abord, sauf si c'est le dossier de la session ou s'il contient des fichiers non
+suivis ou ignorés à garder : la branche reste alors, et le compte rendu le dit. Ne supprime aucune autre branche : elle peut
 porter un travail en cours.
 
 Ne pousse jamais en force. Ne fusionne jamais une branche autre que celle de
@@ -287,8 +293,8 @@ Sinon, écris-le exactement sous cette forme :
 Les cinq rubriques, titre compris, sont toujours là, dans cet ordre : sans
 contenu, écris « néant » plutôt que de retirer la rubrique, car un oubli doit se
 voir. Une phrase par élément, en liste à puces s'il y en a plusieurs. Ni numéro
-de version, ni nom de la branche livrée, ni commande de retour arrière, ni prose
-autour.
+de version, ni nom de la branche livrée sauf si elle reste à nettoyer, ni commande
+de retour arrière, ni prose autour.
 
 - Titre : `✅ Fusionnée`, ou `⛔ Non fusionnée : ` suivi de ce qui bloque.
 - Branches : `✅ nettoyées` si la commande ci-dessous ne renvoie rien, sinon

@@ -57,7 +57,8 @@ Suis ensuite le skill `feature` de ce plugin, avec ces six différences :
 - Le journal `.claude/work/journal.csv` se tient dans le clone, où Git l'ignore :
   dans le worktree, il disparaîtrait avec lui.
 - Le compte rendu attend la fin de l'étape 3 ci-dessous : avant, il compterait la
-  branche de la mise à jour.
+  branche de la mise à jour. Ses commandes de comptage se lancent avec
+  `git -C <clone>`, sinon elles compteraient les branches du dépôt de la session.
 
 ## 3. Installer et vérifier
 
@@ -68,7 +69,8 @@ par `sync` : `claude plugin install <plugin>@palan` si la demande le prévoit.
 
 Retire le worktree, puis la branche locale et la branche distante si elles existent
 encore. Écris alors le compte rendu, suivi d'une seule ligne : les sessions déjà ouvertes
-gardent l'ancienne version jusqu'à `/reload-plugins`.
+gardent l'ancienne version jusqu'à `/reload-plugins`. Si la fusion a eu lieu mais
+que `sync` échoue toujours, écris-le quand même, avec cet échec sous « À toi ».
 
 ## Retour arrière
 
