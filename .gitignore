@@ -1,2 +1,4 @@
 .DS_Store
 .claude-plugin/types/
+.claude/work/
+__pycache__/

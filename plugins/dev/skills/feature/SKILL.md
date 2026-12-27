@@ -53,8 +53,8 @@ n'existe pas, crée-le avec cette seule ligne d'en-tête :
 `date,slug,nature,ampleur,passes_revue,bloquants,deep,simplif,tests_reecrits,abandon`
 
 Relève enfin, en une ligne pour moi, lesquelles de ces portes existent réellement
-dans ce dépôt : formateur, linter, vérificateur de types, suite de tests,
-intégration continue, `gh` authentifié. Si aucune porte automatique n'existe,
+dans ce dépôt : formateur, linter, vérificateur de types, suite de tests, `gh`
+authentifié. Si aucune porte automatique n'existe,
 dis-le-moi franchement : la revue par modèle devient alors le seul filet, ce qui
 est la configuration la plus coûteuse et la moins fiable. Ne les installe pas de
 ta propre initiative, signale-le une fois et continue.
@@ -97,8 +97,7 @@ hors sujet, sans référence verte au départ la revue finale ne prouve plus rie
 
 Pousse ensuite la branche et ouvre immédiatement une pull request en brouillon,
 avec `gh pr create --draft`, une par fonctionnalité. Elle est ouverte maintenant
-et non à la fin, pour que l'intégration continue tourne sur chaque commit au lieu
-de tout découvrir après coup. Si `gh` est absent, contente-toi de la branche et
+et non à la fin, pour qu'un travail interrompu se retrouve et se reprenne. Si `gh` est absent, contente-toi de la branche et
 signale-le-moi en une ligne.
 
 ## 4. Spécification
@@ -225,7 +224,7 @@ Complète la description de la pull request ouverte à l'étape 3 : critères
 d'acceptation, geste de vérification manuelle, points restés ouverts, et si
 Structurant la ligne de retour arrière. Sors-la de l'état brouillon.
 
-Puis intègre et pousse, à condition que les sept points suivants soient vrais.
+Puis intègre et pousse, à condition que les six points suivants soient vrais.
 Vérifie-les, ne les suppose pas.
 
 Les portes gratuites sont vertes, réellement exécutées à l'instant, code de
@@ -234,9 +233,10 @@ subsistant. `main` a été réintégré dans la branche et la suite de tests rel
 après coup, car une branche verte peut casser une fois fusionnée. Il ne reste
 aucun conflit. La passe de simplification a laissé sa trace, commit `refactor:`
 ou mention `RAS` — vérifie-la, ne la suppose pas ; si elle manque, retourne à
-l'étape 6 avant d'aller plus loin. L'arbre de travail est propre. Et si le dépôt
-a une intégration continue, ses vérifications sont passées au vert sur la pull request — attends-les
-avec `gh pr checks --watch` plutôt que de fusionner à l'aveugle.
+l'étape 6 avant d'aller plus loin. L'arbre de travail est propre.
+
+N'attends aucune intégration continue et n'en ajoute pas : les portes sont celles
+qui tournent en local.
 
 Si l'un de ces points est faux, ne fusionne pas : laisse la pull request ouverte,
 dis-moi lequel bloque, et arrête-toi là.

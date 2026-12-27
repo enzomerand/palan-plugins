@@ -1,0 +1,77 @@
+---
+name: update
+description: Met à jour les plugins Palan eux-mêmes (dev, feature-checklist, notch-status) de bout en bout et sans intervention, de la modification à l'installation vérifiée. À utiliser dès qu'il s'agit de mettre à jour, corriger, améliorer ou publier le skill feature, le plugin dev, ses agents ou ses hooks, ou de savoir quelle version est installée. Pas pour une fonctionnalité d'un autre dépôt, qui relève du skill feature.
+---
+
+Demande : $ARGUMENTS
+
+Tu mènes la mise à jour seul, jusqu'à la version installée et vérifiée. Tu ne
+t'arrêtes que dans les cas listés en fin de document.
+
+L'outil : `python3 ${CLAUDE_PLUGIN_ROOT}/skills/update/scripts/plugins.py`, noté
+`plugins.py` ci-dessous. Un code de retour 0 veut dire que tout va bien ; sinon
+chaque ligne dit ce qui bloque.
+
+## 1. Situer
+
+Lance `plugins.py status`.
+
+Si la demande est seulement d'avoir la dernière version, sans changement de
+contenu : lance `plugins.py sync`, donne la version obtenue, et c'est terminé.
+
+## 2. Modifier, jamais dans le dossier source
+
+La source unique est `main` du dépôt `enzomerand/palan-plugins`. Son clone local
+est le chemin `installLocation` de `palan` dans
+`~/.claude/plugins/known_marketplaces.json`. Claude Code lit les plugins en
+direct dans ce dossier : une branche ou un brouillon y deviendrait aussitôt la
+version active de toutes les sessions. Il reste donc sur `main`, propre, et seul
+`sync` y touche. N'édite jamais non plus `~/.claude/plugins/cache`.
+
+Travaille dans un worktree temporaire, un par mise à jour :
+`git -C <clone> fetch origin main`, puis
+`git -C <clone> worktree add <dossier temporaire>/palan -b <slug> origin/main`.
+Si la session est ouverte dans le clone, déplace-la dans le worktree : le hook
+`git-guard` juge la branche du dossier courant et refuserait les commits.
+
+Si `palan` n'est pas une source `directory`, il n'y a pas de clone : fais-en un
+dans un dossier temporaire et travaille sur une branche de ce clone.
+
+Suis ensuite le skill `feature` de ce plugin, avec ces quatre différences :
+
+- La suite de tests et les portes gratuites sont `plugins.py check --root <worktree>`.
+- Avant la revue, lance `plugins.py bump <plugin> <niveau> --root <worktree>`
+  pour chaque plugin modifié, une seule fois par pull request. `patch` : correction
+  ou reformulation. `minor` : comportement ajouté ou changé. `major` : une
+  commande, un skill ou un agent est retiré ou renommé.
+- Relis tout texte de skill modifié comme une consigne : une règle ajoutée ne
+  doit en contredire aucune autre, et une règle remplacée disparaît.
+- Si `gh pr merge --delete-branch` échoue parce que `main` est ouvert dans le
+  clone, vérifie avec `gh pr view` que la fusion a eu lieu avant de réessayer.
+
+## 3. Installer et vérifier
+
+Après la fusion, lance `plugins.py sync`. Il avance le clone, met à jour les
+plugins installés et compare les versions. Tant qu'il ne rend pas 0, la mise à
+jour n'est pas terminée.
+
+Retire le worktree et la branche locale. Termine par une ligne : ancienne
+version, nouvelle version, lien de la pull request, et le rappel que les
+sessions déjà ouvertes gardent l'ancienne version jusqu'à `/reload-plugins`.
+
+## Retour arrière
+
+Si la nouvelle version se comporte mal : dans un nouveau worktree, `git revert`
+du commit de fusion, puis `bump patch` et la suite normale. La version doit
+monter, sinon elle ne s'installe pas.
+
+## Quand t'arrêter
+
+- `sync` refuse d'avancer parce que le clone contient du travail non poussé :
+  montre-le, ne l'écrase pas, ne le remise pas.
+- Le changement affaiblit `git-guard.sh` ou une permission : il faut un accord
+  explicite.
+- La revue garde un bloquant après deux cycles.
+- `status` signale un doublon : ne le supprime pas de toi-même. S'il est actif
+  ou vient du compte claude.ai, dis-le en une ligne, car il peut être lancé à la
+  place du bon.
