@@ -30,9 +30,9 @@ def write(path, content):
 class FakeClaude:
     """Stands in for the CLI: `plugin update` installs whatever version the folder holds."""
 
-    def __init__(self, root, installed, broken_update=False, failing=()):
+    def __init__(self, root, installed):
         self.root, self.installed = root, installed
-        self.broken_update, self.failing, self.calls = broken_update, failing, []
+        self.broken_update, self.failing, self.calls = False, (), []
 
     def __call__(self, *args):
         self.calls.append(args)
@@ -82,9 +82,9 @@ class PluginsTest(unittest.TestCase):
             code = plugins.main(list(args), config=self.config, claude=self.claude)
         return code, out.getvalue()
 
-    def release(self, level="minor"):
+    def release(self):
         write(self.work / "plugins/dev/skills/feature/SKILL.md", "v2\n")
-        self.run_cli("bump", "dev", level, "--root", str(self.work))
+        self.run_cli("bump", "dev", "minor", "--root", str(self.work))
         git(self.work, "commit", "-qam", "release")
         git(self.work, "push", "-q", "origin", "main")
 

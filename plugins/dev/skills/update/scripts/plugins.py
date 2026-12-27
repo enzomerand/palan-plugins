@@ -27,9 +27,9 @@ class Failure(Exception):
     """An expected problem, shown to the caller without a traceback."""
 
 
-def run(*cmd, cwd=None):
+def run(*cmd):
     try:
-        done = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True,
+        done = subprocess.run(cmd, capture_output=True, text=True,
                               stdin=subprocess.DEVNULL, timeout=TIMEOUT)
     except FileNotFoundError:
         raise Failure(f"command not found: {cmd[0]}") from None
@@ -49,8 +49,8 @@ def git(root, *args):
     return out
 
 
-def tail(text, lines=15):
-    return "\n".join(text.splitlines()[-lines:])
+def tail(text):
+    return "\n".join(text.splitlines()[-15:])
 
 
 # --- what the marketplace holds -------------------------------------------------
