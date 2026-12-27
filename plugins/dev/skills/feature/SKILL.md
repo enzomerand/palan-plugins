@@ -224,7 +224,7 @@ Complète la description de la pull request ouverte à l'étape 3 : critères
 d'acceptation, geste de vérification manuelle, points restés ouverts, et si
 Structurant la ligne de retour arrière. Sors-la de l'état brouillon.
 
-Puis intègre et pousse, à condition que les six points suivants soient vrais.
+Puis intègre et pousse, à condition que les sept points suivants soient vrais.
 Vérifie-les, ne les suppose pas.
 
 Les portes gratuites sont vertes, réellement exécutées à l'instant, code de
@@ -233,18 +233,32 @@ subsistant. `main` a été réintégré dans la branche et la suite de tests rel
 après coup, car une branche verte peut casser une fois fusionnée. Il ne reste
 aucun conflit. La passe de simplification a laissé sa trace, commit `refactor:`
 ou mention `RAS` — vérifie-la, ne la suppose pas ; si elle manque, retourne à
-l'étape 6 avant d'aller plus loin. L'arbre de travail est propre.
+l'étape 6 avant d'aller plus loin. Les tests navigateur sont passés, ou sans
+objet. L'arbre de travail est propre et tous les commits sont poussés.
 
 N'attends aucune intégration continue et n'en ajoute pas : les portes sont celles
 qui tournent en local.
 
 Si l'un de ces points est faux, ne fusionne pas : laisse la pull request ouverte,
-dis-moi lequel bloque, et arrête-toi là.
+passe directement au compte rendu et arrête-toi après.
 
 Si tous sont vrais, fusionne en un seul commit annulable puis pousse :
-`gh pr merge --squash --delete-branch`, ou à défaut une fusion sans avance rapide
-sur `main` suivie d'un push. L'objectif est qu'un unique `git revert` suffise à
+`gh pr merge <slug> --squash --delete-branch --match-head-commit $(git rev-parse <slug>)`,
+qui refuse si un commit local n'a pas été poussé, ou à défaut une fusion sans
+avance rapide sur `main` suivie d'un push. L'objectif est qu'un unique `git revert` suffise à
 retirer toute la fonctionnalité.
+
+Constate ensuite la fusion : `gh pr view <slug> --json state` rend `MERGED`, ou
+sans `gh`, `git branch -a --merged main` liste la branche et
+`git rev-list --count origin/main..main` rend 0. Sans dépôt distant, la fusion locale suffit. Si
+tu ne la constates pas, ne supprime rien et titre le compte rendu « Non
+fusionnée ».
+
+Si tu la constates, supprime la branche livrée, locale et distante, si elle existe encore et
+n'a reçu aucun commit depuis la fusion. Si un worktree la retient, retire-le
+d'abord, sauf si c'est le dossier de la session ou s'il contient des fichiers non
+suivis ou ignorés à garder : la branche reste alors, et le compte rendu le dit.
+Ne supprime aucune autre branche : elle peut porter un travail en cours.
 
 Ne pousse jamais en force. Ne fusionne jamais une branche autre que celle de
 cette fonctionnalité. Ne modifie jamais l'historique de `main`.
@@ -253,40 +267,64 @@ Puis le compte rendu final, en français.
 
 Si l'outil `mcp__feature-checklist__report` figure parmi tes outils, chargé ou
 différé (charge-le alors avec ToolSearch), appelle-le au lieu d'écrire le
-tableau : il affiche le bilan dans le panneau latéral « Bilan feature »
+bilan : il affiche le bilan dans le panneau latéral « Bilan feature »
 (plugin `feature-checklist`), avec des boutons pour traiter chaque élément
 écarté et chaque risque, répondre à chaque décision et fusionner. Ses champs
-suivent les règles du tableau ci-dessous : constats vérifiés, une phrase par
+suivent les règles du bilan ci-dessous : constats vérifiés, une phrase par
 note, tableau vide pour « néant ». Puis fais exactement ce que dit sa réponse :
 en général rien d'autre dans la conversation que la ligne éventuelle sur
-`CLAUDE.md` décrite plus bas, et le tableau seulement si elle le demande.
+`CLAUDE.md` décrite plus bas, et le bilan écrit seulement si elle demande le tableau.
 
-Sinon, écris-le exactement sous cette forme. Sept lignes, jamais une de moins :
-si une entrée est sans objet, écris « néant » plutôt que de supprimer la ligne.
-Une ligne absente doit se voir.
+Sinon, écris-le exactement sous cette forme :
 
-| | Élément | État |
-|---|---|---|
-| 🔍 | Revue de code | ☑ close, aucun bloquant — ou ☐ et ce qui reste |
-| 🧹 | Simplification | ☑ faite — ou ☐ et pourquoi |
-| 🌐 | Tests navigateur | ☑ passés — ou ☐ et pourquoi, ou sans objet |
-| ⛔ | Écarté | ce qui était demandé et n'a pas été fait, et pourquoi |
-| ❓ | À décider | ce qui attend un arbitrage de ma part |
-| ⚠️ | Risque | ce qui peut mal tourner, ou néant |
-| 🔀 | Fusionnée | ☑ sur `main` — ou ☐ et ce qui bloque |
+```markdown
+### ✅ Fusionnée
 
-Une phrase par cellule, pas de prose autour du tableau, pas de récapitulatif de
-ce que tu viens de faire.
+**Branches** : ✅ nettoyées
 
-Les trois premières lignes et la dernière sont des constats, pas des déclarations
-d'intention : tu les vérifies avant de les écrire, jamais de mémoire. Pour la
-simplification, la case ☑ suppose la trace exigée à l'étape 6 — commit
-`refactor:` ou mention RAS ; elle n'est pas reportée ici, mais elle doit exister.
-Une case ☐ signifie que le cycle n'est pas terminé — dis alors explicitement ce qui manque, et ne fusionne
-pas. « Sans objet » n'est admis que pour les tests navigateur, quand l'interface
-n'a pas été touchée.
+| Tests | Revue | Simplification | Navigateur |
+|:-:|:-:|:-:|:-:|
+| ✅ verts | ✅ close | ✅ faite | ➖ sans objet |
 
-Si la session a révélé un piège absent de `CLAUDE.md`, ajoute sous le tableau (ou
+**Écarté** : néant
+
+**Risque** : néant
+```
+
+Les cinq rubriques, titre compris, sont toujours là, dans cet ordre : sans
+contenu, écris « néant » plutôt que de retirer la rubrique, car un oubli doit se
+voir. Une phrase par élément, en liste à puces s'il y en a plusieurs. Ni numéro
+de version, ni nom de la branche livrée sauf si elle reste à nettoyer, ni commande
+de retour arrière, ni prose autour.
+
+- Titre : `✅ Fusionnée`, ou `⛔ Non fusionnée : ` suivi de ce qui bloque.
+- Branches : `✅ nettoyées` si la commande ci-dessous ne renvoie rien, sinon
+  `⚠️ N restantes` suivi de leurs noms, cinq au plus. S'il y a un
+  dépôt distant et que le `fetch` échoue, ajoute « distantes non vérifiées ».
+- Contrôles, les quatre colonnes du tableau : ✅ fait, ❌ suivi de ce qui manque, ou ➖ sans objet, admis
+  seulement pour le navigateur quand l'interface n'a pas été touchée, et pour les
+  tests quand le dépôt n'en a aucun.
+- Écarté : ce qui était demandé et n'a pas été fait, et pourquoi.
+- Risque : ce qui peut mal tourner.
+
+S'il reste un arbitrage ou un geste que moi seul peux faire, ajoute à la fin une
+rubrique `**À toi**`, numérotée. Sinon, ne l'écris pas.
+
+Le compte des branches hors `main`, une branche locale et sa copie distante
+comptant pour une :
+
+```bash
+git fetch -q --prune origin
+git for-each-ref --format='%(refname)' refs/heads refs/remotes/origin |
+  sed -E 's#^refs/(heads|remotes/origin)/##' | grep -vxE 'main|HEAD' | sort -u
+```
+
+Le titre, les branches et les contrôles sont des constats : vérifie-les avant de
+les écrire, jamais de mémoire. La simplification n'est ✅ que si la trace exigée à
+l'étape 6 existe, commit `refactor:` ou mention RAS. Un ❌ signifie que le cycle
+n'est pas terminé : ne fusionne pas.
+
+Si la session a révélé un piège absent de `CLAUDE.md`, ajoute sous le bilan (ou
 seule dans la conversation, si le bilan est dans le panneau) une seule ligne proposant ce qu'il faudrait y inscrire, sans l'écrire toi-même.
 
 Enfin, ajoute une ligne à `.claude/work/journal.csv`, sans rien m'en dire :
