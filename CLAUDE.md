@@ -18,4 +18,4 @@
 
 ## Pièges
 - Claude Code lit ce dossier en direct quand il est enregistré en source `directory` : ne pas y changer de branche, travailler dans un worktree.
-- `git-guard.sh` juge la branche du dossier courant et ignore `git -C`.
+- `git-guard.sh` lit le texte de la commande : un fichier écrit par heredoc qui contient une commande interdite est refusé. Utiliser l'outil d'édition.

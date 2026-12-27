@@ -6,6 +6,21 @@ set -u
 CMD=$(python3 -c 'import sys,json;print(json.load(sys.stdin).get("tool_input",{}).get("command",""))' 2>/dev/null) || exit 0
 [ -z "$CMD" ] && exit 0
 
+# `git -C <dossier>` : les dossiers visés par un commit ou un push, un par ligne,
+# puis la même commande sans ces options, pour que chaque règle la reconnaisse.
+DIRS=$(printf '%s' "$CMD" | python3 -c '
+import os, re, sys
+arg = r"""(?:"[^"]*"|\x27[^\x27]*\x27|\S+)"""
+for path in re.findall(r"\bgit\s+-C\s+(" + arg + r")\s+(?:commit|push)\b", sys.stdin.read()):
+    print(os.path.expanduser(os.path.expandvars(path.strip("\"\x27"))))
+' 2>/dev/null)
+PLAIN="$CMD"
+CMD=$(printf '%s' "$CMD" | python3 -c '
+import re, sys
+arg = r"""(?:"[^"]*"|\x27[^\x27]*\x27|\S+)"""
+print(re.sub(r"\bgit(?:\s+-C\s+" + arg + r")+", "git", sys.stdin.read()))
+' 2>/dev/null) || CMD="$PLAIN"
+
 deny() { echo "[git-guard] Refusé : $1" >&2; exit 2; }
 
 # 1. Poussée en force, sous toutes ses formes.
@@ -18,12 +33,17 @@ echo "$CMD" | grep -Eq 'git\s+push\b.*\s[A-Za-z0-9_./-]*:?(main|master)(\s|$)' \
   && deny "poussée vers la branche principale. Passe par la pull request."
 
 # 3. Depuis main/master, tout commit ou tout push est direct par définition.
-if echo "$CMD" | grep -Eq '\bgit\s+(commit|push)\b'; then
-  BR=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")
+#    Avec `git -C`, c'est la branche du dossier visé qui compte.
+deny_on_main() {
+  BR=$(git -C "$1" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")
   case "$BR" in main|master)
-    deny "tu es sur $BR : ni commit ni push ici. Crée une branche de fonctionnalité." ;;
+    deny "$1 est sur $BR : ni commit ni push ici. Crée une branche de fonctionnalité." ;;
   esac
-fi
+}
+echo "$PLAIN" | grep -Eq '\bgit\s+(commit|push)\b' && deny_on_main .
+while IFS= read -r DIR; do
+  [ -n "$DIR" ] && deny_on_main "$DIR"
+done <<< "$DIRS"
 
 # 4. Contournement de la protection de branche côté GitHub.
 echo "$CMD" | grep -Eq '\bgh\s+pr\s+merge\b.*--admin\b' \

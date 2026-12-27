@@ -183,9 +183,54 @@ class PluginsTest(unittest.TestCase):
     def test_status_reports_duplicates(self):
         self.claude.installed.append(self.entry("dev@dev-local", "1.0.0", enabled=False))
         write(self.config / "skills/synced/account/feature/SKILL.md", "old\n")
-        out = self.run_cli("status")[1]
+        code, out = self.run_cli("status")
+        self.assertEqual(code, 0)
         self.assertIn("dev@dev-local", out)
         self.assertIn("skills/synced/account/feature", out)
+
+    def test_enabled_duplicate_is_a_problem(self):
+        self.claude.installed.append(self.entry("dev@dev-local", "1.0.0"))
+        self.assertEqual(self.run_cli("status")[0], 1)
+        self.assertEqual(self.run_cli("sync")[0], 1)
+
+    def test_missing_or_disabled_dev_is_a_problem(self):
+        for entries in ([], [self.entry("dev@palan", "1.2.3", enabled=False)]):
+            self.claude.installed = entries
+            self.assertEqual(self.run_cli("status")[0], 1)
+            self.assertEqual(self.run_cli("sync")[0], 1)
+
+    def test_status_reports_a_draft_in_the_live_clone(self):
+        write(self.live / "plugins/dev/skills/feature/SKILL.md", "draft\n")
+        self.assertEqual(self.run_cli("status")[0], 1)
+        git(self.live, "checkout", "-q", ".")
+        git(self.live, "switch", "-qc", "draft")
+        self.assertEqual(self.run_cli("status")[0], 1)
+
+    def test_only_user_scope_is_managed(self):
+        self.claude.installed.append({**self.entry("dev@palan", "0.0.1"), "scope": "project"})
+        code, out = self.run_cli("sync")
+        self.assertEqual(code, 0)
+        self.assertIn("project", out)
+
+    def test_broken_configuration_is_an_error_not_a_traceback(self):
+        write(self.config / "plugins/known_marketplaces.json", "{")
+        code, out = self.run_cli("status")
+        self.assertEqual(code, 1)
+        self.assertIn("error:", out)
+
+    def test_check_validates_the_marketplace_itself(self):
+        self.run_cli("check", "--root", str(self.work))
+        self.assertIn(("plugin", "validate", str(self.work)), self.claude.calls)
+
+    def test_check_compares_with_the_latest_main(self):
+        write(self.live / "plugins/dev/other.md", "other release\n")
+        self.run_cli("bump", "dev", "minor", "--root", str(self.live))
+        git(self.live, "add", "-A")
+        git(self.live, "commit", "-qm", "other")
+        git(self.live, "push", "-q", "origin", "main")
+        write(self.work / "plugins/dev/new.md", "new\n")
+        self.run_cli("bump", "dev", "minor", "--root", str(self.work))
+        self.assertEqual(self.run_cli("check", "--root", str(self.work))[0], 1)
 
 
 if __name__ == "__main__":

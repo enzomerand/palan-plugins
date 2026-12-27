@@ -18,7 +18,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 MARKETPLACE = "palan"
+REQUIRED = "dev"  # this plugin: without it installed and enabled, nothing here is live
 MANIFEST = ".claude-plugin/plugin.json"
+TIMEOUT = 600
 
 
 class Failure(Exception):
@@ -27,9 +29,12 @@ class Failure(Exception):
 
 def run(*cmd, cwd=None):
     try:
-        done = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        done = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True,
+                              stdin=subprocess.DEVNULL, timeout=TIMEOUT)
     except FileNotFoundError:
         raise Failure(f"command not found: {cmd[0]}") from None
+    except subprocess.TimeoutExpired:
+        raise Failure(f"no answer after {TIMEOUT} s: {' '.join(cmd)}") from None
     return done.returncode, (done.stdout + done.stderr if done.returncode else done.stdout).strip()
 
 
@@ -99,16 +104,21 @@ def split_id(entry):
     return name, market
 
 
-def outdated(root, entries):
-    """Our installed plugins whose version differs from the one in root."""
-    plugins, problems = catalog(root), []
-    for entry in entries:
-        name, market = split_id(entry)
-        if market == MARKETPLACE and name in plugins:
-            expected = source_version(root, plugins[name])
-            if entry["version"] != expected:
-                problems.append(f"{entry['id']} ({entry['scope']}): installed {entry['version']}, "
-                                f"expected {expected}")
+def managed(entry):
+    """Ours, for every project. Project installs belong to their own folder and are left alone."""
+    return split_id(entry)[1] == MARKETPLACE and entry["scope"] == "user"
+
+
+def clone_problems(root):
+    """Why the live clone is not exactly a published state. Expects a fresh fetch."""
+    problems = []
+    branch = git(root, "branch", "--show-current")
+    if branch != "main":
+        problems.append(f"{root} is on {branch or 'a detached HEAD'}, expected main")
+    if git(root, "status", "--porcelain"):
+        problems.append(f"{root} has uncommitted changes")
+    if git(root, "rev-list", "origin/main..HEAD"):
+        problems.append(f"{root} has commits that are not on origin/main")
     return problems
 
 
@@ -116,27 +126,39 @@ def outdated(root, entries):
 
 def status(config, claude):
     root, local = marketplace(config)
-    plugins, entries = catalog(root), installed(claude)
+    plugins, entries, problems = catalog(root), installed(claude), []
+    active = set()
     for entry in entries:
         name, market = split_id(entry)
-        if market == MARKETPLACE:
-            print(f"{entry['id']} {entry['version']} {'enabled' if entry['enabled'] else 'disabled'}")
+        line = f"{entry['id']} {entry['version']} {'enabled' if entry['enabled'] else 'disabled'}"
+        if managed(entry):
+            print(line)
+            if entry["enabled"]:
+                active.add(name)
+            expected = source_version(root, plugins[name]) if name in plugins else None
+            if entry["version"] != expected:
+                problems.append(f"{entry['id']} should be {expected or 'removed: no longer published'}, run sync")
+        elif market == MARKETPLACE:
+            print(f"{line} ({entry['scope']} scope, not managed here)")
         elif name in plugins:
-            state = "ENABLED" if entry["enabled"] else "disabled"
-            print(f"duplicate: {entry['id']} {entry['version']} ({state})")
+            print(f"duplicate: {line}")
+            if entry["enabled"]:
+                problems.append(f"{entry['id']} is enabled and can run instead of {name}@{MARKETPLACE}")
+    if REQUIRED not in active:
+        problems.append(f"{REQUIRED}@{MARKETPLACE} is not installed and enabled")
     skills = {s.parent.name for folder in plugins.values() for s in (root / folder).glob("skills/*/SKILL.md")}
     for skill in sorted((config / "skills/synced").glob("*/*")):
         if skill.name in skills:
             print(f"duplicate: {skill.relative_to(config)} (comes from the claude.ai account)")
 
-    problems = outdated(root, entries)
     if local:
         git(root, "fetch", "-q", "origin", "main")
+        problems += clone_problems(root)
         behind = int(git(root, "rev-list", "--count", "HEAD..origin/main"))
         if behind:
-            problems.append(f"{root} is {behind} commit(s) behind origin/main")
+            problems.append(f"{root} is {behind} commit(s) behind origin/main, run sync")
     for problem in problems:
-        print(f"to fix with sync: {problem}")
+        print(f"problem: {problem}")
     return 1 if problems else 0
 
 
@@ -149,6 +171,8 @@ def bump(root, name, level):
     old = version_of(text)
     new = next_version(old, level)
     path.write_text(re.sub(r'("version"\s*:\s*")[^"]*', rf"\g<1>{new}", text, count=1))
+    if source_version(root, plugins[name]) != new:
+        raise Failure(f"could not write version {new} in {path}")
     print(f"{name} {old} -> {new}")
     return 0
 
@@ -159,10 +183,11 @@ def missing_bump(root, base, folder):
                + git(root, "ls-files", "--others", "--exclude-standard", "--", str(folder)))
     if not changed:
         return None
-    code, before = run("git", "-C", str(root), "show", f"{base}:{(folder / MANIFEST).as_posix()}")
-    if code:
+    manifest = (folder / MANIFEST).as_posix()
+    if not git(root, "ls-tree", "--name-only", "origin/main", "--", manifest):
         return None  # new plugin
-    old, new = version_of(before), source_version(root, folder)
+    # Compared with the tip of main, not with base: another release may have landed meanwhile.
+    old, new = version_of(git(root, "show", f"origin/main:{manifest}")), source_version(root, folder)
     if as_tuple(new) <= as_tuple(old):
         return f"changed since main but its version is still {new} (main: {old})"
     return None
@@ -196,19 +221,17 @@ def check(root, claude):
         print(f"{'FAIL' if problems else 'ok'} {name} {source_version(root, folder)}")
         for problem in problems:
             print(f"  {problem}")
-    return 1 if any(results) else 0
+    code, out = claude("plugin", "validate", str(root))
+    print(f"FAIL marketplace\n  {tail(out)}" if code else "ok marketplace")
+    return 1 if code or any(results) else 0
 
 
 def fast_forward(root):
     """Bring the live clone to origin/main, or refuse: it may hold someone's work."""
-    branch = git(root, "branch", "--show-current")
-    if branch != "main":
-        raise Failure(f"{root} is on {branch or 'a detached HEAD'}, expected main")
-    if git(root, "status", "--porcelain"):
-        raise Failure(f"{root} has uncommitted changes")
     git(root, "fetch", "-q", "origin", "main")
-    if git(root, "rev-list", "origin/main..HEAD"):
-        raise Failure(f"{root} has commits that are not on origin/main")
+    problems = clone_problems(root)
+    if problems:
+        raise Failure("; ".join(problems))
     git(root, "merge", "-q", "--ff-only", "origin/main")
 
 
@@ -220,13 +243,10 @@ def sync(config, claude):
     if code:
         raise Failure(f"marketplace update: {tail(out)}")
     for entry in installed(claude):
-        if split_id(entry)[1] == MARKETPLACE:
-            code, out = claude("plugin", "update", entry["id"], "--scope", entry["scope"])
+        if managed(entry):
+            code, out = claude("plugin", "update", entry["id"], "--scope", "user")
             if code:
                 raise Failure(f"{entry['id']}: {tail(out)}")
-    problems = outdated(root, installed(claude))
-    if problems:
-        raise Failure("still outdated after the update: " + "; ".join(problems))
     return status(config, claude)
 
 
@@ -251,7 +271,9 @@ def main(argv=None, config=None, claude=run_claude):
         return bump(root, args.plugin, args.level) if args.command == "bump" else check(root, claude)
     except Failure as failure:
         print(f"error: {failure}")
-        return 1
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"error: unreadable configuration ({type(error).__name__}: {error})")
+    return 1
 
 
 if __name__ == "__main__":
