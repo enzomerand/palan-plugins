@@ -246,8 +246,11 @@ Si tous sont vrais, fusionne en un seul commit annulable puis pousse :
 sur `main` suivie d'un push. L'objectif est qu'un unique `git revert` suffise à
 retirer toute la fonctionnalité.
 
-Une fois la fusion constatée, supprime la branche de cette fonctionnalité, locale
-et distante, si elle existe encore. Ne supprime aucune autre branche : elle peut
+Constate ensuite la fusion : `gh pr view <slug> --json state` rend `MERGED`, ou
+sans `gh`, `git branch -a --merged main` liste la branche et `main` est poussé.
+Sans dépôt distant, la fusion locale suffit. Supprime alors la branche de cette
+fonctionnalité, locale et distante, si elle existe encore, après avoir retiré son
+worktree s'il y en a un. Ne supprime aucune autre branche : elle peut
 porter un travail en cours.
 
 Ne pousse jamais en force. Ne fusionne jamais une branche autre que celle de
@@ -289,9 +292,9 @@ autour.
 
 - Titre : `✅ Fusionnée`, ou `⛔ Non fusionnée : ` suivi de ce qui bloque.
 - Branches : `✅ nettoyées` si la commande ci-dessous ne renvoie rien, sinon
-  `⚠️ N restantes` suivi de leurs noms, cinq au plus. Si le `fetch` échoue,
-  ajoute « distantes non vérifiées ».
-- Contrôles : ✅ fait, ❌ suivi de ce qui manque, ou ➖ sans objet, admis
+  `⚠️ N restantes` suivi de leurs noms, cinq au plus. S'il y a un
+  dépôt distant et que le `fetch` échoue, ajoute « distantes non vérifiées ».
+- Contrôles, les quatre colonnes du tableau : ✅ fait, ❌ suivi de ce qui manque, ou ➖ sans objet, admis
   seulement pour le navigateur quand l'interface n'a pas été touchée, et pour les
   tests quand le dépôt n'en a aucun.
 - Écarté : ce qui était demandé et n'a pas été fait, et pourquoi.
@@ -300,7 +303,8 @@ autour.
 S'il reste un arbitrage ou un geste que moi seul peux faire, ajoute à la fin une
 rubrique `**À toi**`, numérotée. Sinon, ne l'écris pas.
 
-Le compte des branches, locales et distantes confondues, hors `main` :
+Le compte des branches hors `main`, une branche locale et sa copie distante
+comptant pour une :
 
 ```bash
 git fetch -q --prune origin

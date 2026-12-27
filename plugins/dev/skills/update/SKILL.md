@@ -67,9 +67,8 @@ jour n'est pas terminée. Un plugin nouveau dans la marketplace n'est pas instal
 par `sync` : `claude plugin install <plugin>@palan` si la demande le prévoit.
 
 Retire le worktree, puis la branche locale et la branche distante si elles existent
-encore. Écris alors le compte rendu, suivi d'une ligne : ancienne
-version, nouvelle version, lien de la pull request, et le rappel que les
-sessions déjà ouvertes gardent l'ancienne version jusqu'à `/reload-plugins`.
+encore. Écris alors le compte rendu, suivi d'une seule ligne : les sessions déjà ouvertes
+gardent l'ancienne version jusqu'à `/reload-plugins`.
 
 ## Retour arrière
 
