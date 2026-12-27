@@ -14,6 +14,7 @@ import os
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 MARKETPLACE = "palan"
@@ -167,30 +168,35 @@ def missing_bump(root, base, folder):
     return None
 
 
+def check_plugin(root, base, folder, claude):
+    """Run every gate of one plugin and return what is wrong."""
+    path, problems = root / folder, []
+    gates = {"validate": lambda: claude("plugin", "validate", str(path))}
+    if any(path.rglob("*.test.ts*")):
+        gates["mod tests"] = lambda: claude("plugin", "test", str(path))
+    if any((path / "tests").glob("test_*.py")):
+        gates["python tests"] = lambda: run(
+            sys.executable, "-B", "-m", "unittest", "discover", "-s", str(path / "tests"))
+    for label, gate in gates.items():
+        code, out = gate()
+        if code:
+            problems.append(f"{label}:\n{tail(out)}")
+    reason = missing_bump(root, base, folder)
+    return problems + [reason] if reason else problems
+
+
 def check(root, claude):
     git(root, "fetch", "-q", "origin", "main")
     base = git(root, "merge-base", "HEAD", "origin/main")
-    failed = False
-    for name, folder in catalog(root).items():
-        path, problems = root / folder, []
-        gates = [("validate", lambda: claude("plugin", "validate", str(path)))]
-        if any(path.rglob("*.test.ts*")):
-            gates.append(("mod tests", lambda: claude("plugin", "test", str(path))))
-        if any((path / "tests").glob("test_*.py")):
-            gates.append(("python tests", lambda: run(
-                sys.executable, "-B", "-m", "unittest", "discover", "-s", str(path / "tests"))))
-        for label, gate in gates:
-            code, out = gate()
-            if code:
-                problems.append(f"{label}:\n{tail(out)}")
-        reason = missing_bump(root, base, folder)
-        if reason:
-            problems.append(reason)
+    plugins = catalog(root)
+    # Plugins do not depend on each other here, so their gates run side by side.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(lambda folder: check_plugin(root, base, folder, claude), plugins.values()))
+    for (name, folder), problems in zip(plugins.items(), results):
         print(f"{'FAIL' if problems else 'ok'} {name} {source_version(root, folder)}")
         for problem in problems:
             print(f"  {problem}")
-        failed = failed or bool(problems)
-    return 1 if failed else 0
+    return 1 if any(results) else 0
 
 
 def fast_forward(root):
