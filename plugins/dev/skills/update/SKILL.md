@@ -42,7 +42,7 @@ dans un dossier temporaire et travaille sur une branche de ce clone.
 Vérifie `gh auth status` avant de modifier quoi que ce soit : sans `gh`, la fusion
 devrait passer par le clone en direct, donc arrête-toi et dis-le.
 
-Suis ensuite le skill `feature` de ce plugin, avec ces cinq différences :
+Suis ensuite le skill `feature` de ce plugin, avec ces six différences :
 
 - La suite de tests et les portes gratuites sont `plugins.py check --root <worktree>`.
 - Avant la revue, lance `plugins.py bump <plugin> <niveau> --root <worktree>`
@@ -56,6 +56,8 @@ Suis ensuite le skill `feature` de ce plugin, avec ces cinq différences :
   clone, vérifie avec `gh pr view` que la fusion a eu lieu avant de réessayer.
 - Le journal `.claude/work/journal.csv` se tient dans le clone, où Git l'ignore :
   dans le worktree, il disparaîtrait avec lui.
+- Le compte rendu s'écrit à la fin de l'étape 3 ci-dessous, une fois le worktree
+  et la branche retirés : avant, il compterait la branche de la mise à jour.
 
 ## 3. Installer et vérifier
 
@@ -65,7 +67,7 @@ jour n'est pas terminée. Un plugin nouveau dans la marketplace n'est pas instal
 par `sync` : `claude plugin install <plugin>@palan` si la demande le prévoit.
 
 Retire le worktree, puis la branche locale et la branche distante si elles existent
-encore. Termine par une ligne : ancienne
+encore. Écris alors le compte rendu, suivi d'une ligne : ancienne
 version, nouvelle version, lien de la pull request, et le rappel que les
 sessions déjà ouvertes gardent l'ancienne version jusqu'à `/reload-plugins`.
 
