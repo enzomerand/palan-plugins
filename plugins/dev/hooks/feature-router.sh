@@ -26,6 +26,7 @@ cat <<'MSG'
 [routage] Cette demande porte sur une fonctionnalité du dépôt. Applique le skill
 `feature` du plugin `dev` : commence par annoncer nature et ampleur (étape 2),
 puis suis le cycle. Si le calibrage donne Léger, prends le parcours court. Si la
-demande n'est finalement pas un travail de code, ignore ce message.
+demande n'est finalement pas un travail de code, ignore ce message. Si elle porte
+sur les plugins Palan eux-mêmes (skill feature, plugin dev), prends `dev:update`.
 MSG
 exit 0
