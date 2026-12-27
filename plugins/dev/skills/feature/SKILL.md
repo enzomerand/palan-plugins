@@ -249,8 +249,8 @@ avance rapide sur `main` suivie d'un push. L'objectif est qu'un unique `git reve
 retirer toute la fonctionnalité.
 
 Constate ensuite la fusion : `gh pr view <slug> --json state` rend `MERGED`, ou
-sans `gh`, `git branch -a --merged main` liste la branche et `git status -sb` ne
-montre aucune avance de `main`. Sans dépôt distant, la fusion locale suffit. Si
+sans `gh`, `git branch -a --merged main` liste la branche et
+`git rev-list --count origin/main..main` rend 0. Sans dépôt distant, la fusion locale suffit. Si
 tu ne la constates pas, ne supprime rien et titre le compte rendu « Non
 fusionnée ».
 

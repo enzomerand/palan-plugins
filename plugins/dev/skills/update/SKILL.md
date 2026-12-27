@@ -42,7 +42,7 @@ dans un dossier temporaire et travaille sur une branche de ce clone.
 Vérifie `gh auth status` avant de modifier quoi que ce soit : sans `gh`, la fusion
 devrait passer par le clone en direct, donc arrête-toi et dis-le.
 
-Suis ensuite le skill `feature` de ce plugin, avec ces six différences :
+Suis ensuite le skill `feature` de ce plugin, avec ces sept différences :
 
 - La suite de tests et les portes gratuites sont `plugins.py check --root <worktree>`.
 - Avant la revue, lance `plugins.py bump <plugin> <niveau> --root <worktree>`
@@ -52,6 +52,9 @@ Suis ensuite le skill `feature` de ce plugin, avec ces six différences :
   commande, un skill ou un agent est retiré ou renommé.
 - Relis tout texte de skill modifié comme une consigne : une règle ajoutée ne
   doit en contredire aucune autre, et une règle remplacée disparaît.
+- La commande de fusion est, en entier :
+  `gh pr merge <slug> -R enzomerand/palan-plugins --squash --delete-branch --match-head-commit "$(git -C <worktree> rev-parse --verify <slug>)"`.
+  Sans `-C`, le SHA serait vide et ne protégerait plus rien.
 - Si `gh pr merge --delete-branch` échoue parce que `main` est ouvert dans le
   clone, vérifie avec `gh pr view` que la fusion a eu lieu avant de réessayer.
 - Le journal `.claude/work/journal.csv` se tient dans le clone, où Git l'ignore :
@@ -67,8 +70,9 @@ plugins installés et compare les versions. Tant qu'il ne rend pas 0, la mise à
 jour n'est pas terminée. Un plugin nouveau dans la marketplace n'est pas installé
 par `sync` : `claude plugin install <plugin>@palan` si la demande le prévoit.
 
-Retire le worktree, puis la branche locale et la branche distante si elles existent
-encore. Écris alors le compte rendu, suivi d'une seule ligne : les sessions déjà ouvertes
+Retire ensuite le worktree, puis la branche locale et la branche distante si elles
+existent encore, aux conditions de l'étape 7 du skill `feature`, avec
+`git -C <clone>`. Écris alors le compte rendu, suivi d'une seule ligne : les sessions déjà ouvertes
 gardent l'ancienne version jusqu'à `/reload-plugins`. Si la fusion a eu lieu mais
 que `sync` échoue toujours, écris-le quand même, avec cet échec sous « À toi ».
 
