@@ -56,8 +56,8 @@ Suis ensuite le skill `feature` de ce plugin, avec ces six différences :
   clone, vérifie avec `gh pr view` que la fusion a eu lieu avant de réessayer.
 - Le journal `.claude/work/journal.csv` se tient dans le clone, où Git l'ignore :
   dans le worktree, il disparaîtrait avec lui.
-- Le compte rendu s'écrit à la fin de l'étape 3 ci-dessous, une fois le worktree
-  et la branche retirés : avant, il compterait la branche de la mise à jour.
+- Le compte rendu attend la fin de l'étape 3 ci-dessous : avant, il compterait la
+  branche de la mise à jour.
 
 ## 3. Installer et vérifier
 

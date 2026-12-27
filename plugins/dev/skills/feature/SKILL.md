@@ -239,7 +239,7 @@ N'attends aucune intégration continue et n'en ajoute pas : les portes sont cell
 qui tournent en local.
 
 Si l'un de ces points est faux, ne fusionne pas : laisse la pull request ouverte,
-passe directement au compte rendu, qui dit lequel bloque, et arrête-toi après.
+passe directement au compte rendu et arrête-toi après.
 
 Si tous sont vrais, fusionne en un seul commit annulable puis pousse :
 `gh pr merge --squash --delete-branch`, ou à défaut une fusion sans avance rapide
@@ -248,7 +248,7 @@ retirer toute la fonctionnalité.
 
 Une fois la fusion constatée, supprime la branche de cette fonctionnalité, locale
 et distante, si elle existe encore. Ne supprime aucune autre branche : elle peut
-porter un travail en cours, tu la comptes seulement dans le compte rendu.
+porter un travail en cours.
 
 Ne pousse jamais en force. Ne fusionne jamais une branche autre que celle de
 cette fonctionnalité. Ne modifie jamais l'historique de `main`.
