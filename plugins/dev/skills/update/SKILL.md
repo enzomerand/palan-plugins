@@ -72,8 +72,10 @@ par `sync` : `claude plugin install <plugin>@palan` si la demande le prévoit.
 
 Retire ensuite le worktree, puis la branche locale et la branche distante si elles
 existent encore, aux conditions de l'étape 7 du skill `feature`, avec
-`git -C <clone>`. Écris alors le compte rendu, suivi d'une seule ligne : les sessions déjà ouvertes
-gardent l'ancienne version jusqu'à `/reload-plugins`. Si la fusion a eu lieu mais
+`git -C <clone>`. Écris alors le compte rendu, suivi d'une seule ligne : une session
+déjà ouverte prend la nouvelle version après `/reload-plugins`, sauf si elle a déjà
+lancé le skill modifié, dont l'ancien texte reste dans la conversation : il faut alors
+en ouvrir une nouvelle. Si la fusion a eu lieu mais
 que `sync` échoue toujours, écris-le quand même, avec cet échec sous « À toi ».
 
 ## Retour arrière
