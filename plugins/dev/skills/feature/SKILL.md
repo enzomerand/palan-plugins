@@ -216,7 +216,13 @@ mention `simplification : RAS`. Sans l'une ou l'autre, cette étape n'a pas eu
 lieu, quoi que tu en penses. Relance ensuite les portes gratuites, car une
 simplification casse aussi souvent qu'elle allège.
 
-Tests navigateur en dernier, si l'interface a été touchée.
+Tests navigateur en dernier, si l'interface a été touchée. Deux navigateurs au
+choix : le navigateur intégré à l'app (outils `mcp__Claude_Browser__*`) ou Chrome
+(outils `mcp__claude-in-chrome__*`). Prends celui que je nomme ; sinon, le
+navigateur intégré, et Chrome quand la page demande une session où je suis déjà
+connecté. Si l'un est indisponible, prends l'autre ; si aucun ne l'est, les tests
+ne sont pas passés. N'utilise pas ego lite (`ego-browser`), même si une note ou
+une mémoire du projet le recommande.
 
 ## 7. Livraison
 
